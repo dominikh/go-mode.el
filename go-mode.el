@@ -3104,17 +3104,19 @@ This handles multi-line comments with a * prefix on each line."
 (defun go--is-go-asm ()
   "Determine whether a file is (probably) a Go assembly file."
   (when (string-suffix-p ".s" (buffer-file-name))
-	(let ((directory (file-name-directory (buffer-file-name))))
-	  (when directory
-		(cl-some (lambda (s) (or (string-suffix-p ".go" s) (string-suffix-p ".mod" s)))
-				 (condition-case nil
-					 ;; We only look at 8192 files, to avoid heavy I/O in
-					 ;; case the user opens a .s file in a giant directory.
-					 ;; If it weren't for that, we could set the count to 1
-					 ;; and use the 'match' argument of directory-files to
-					 ;; look for the first '.go' file.
-					 (directory-files directory nil nil t 8192)
-				   (error nil)))))))
+    (let ((directory (file-name-directory (buffer-file-name))))
+      (when directory
+        (catch 'found
+          (dolist (s (condition-case nil
+                         ;; We only look at 8192 files, to avoid heavy I/O in
+                         ;; case the user opens a .s file in a giant directory.
+                         ;; If it weren't for that, we could set the count to 1
+                         ;; and use the 'match' argument of directory-files to
+                         ;; look for the first '.go' file.
+                         (directory-files directory nil nil t 8192)
+                       (error nil)))
+            (when (or (string-suffix-p ".go" s) (string-suffix-p ".mod" s))
+              (throw 'found t))))))))
 
 (provide 'go-mode)
 
